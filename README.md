@@ -39,14 +39,14 @@ This repository regenerates **the same traffic model** (Poisson arrivals, unifor
 | `Prop-Hold` | reservation + a periodic flow keeps its spectrum between repeats |
 | `Prop-Zone+Hold` | both |
 
-Route grouping: the routes moved by Push-Pull are grouped with a greedy maximal-independent-set algorithm, so routes that share no link are shifted in parallel.
+Route grouping: the routes moved by Push-Pull are grouped with order-preserving rounds: a shift waits for earlier shifts on a shared link, and link-disjoint shifts run in parallel.
 
 ## Main results (10 seeds)
 
 ![Blocking vs load](figures/fig_bbp.png) ![Shift operations](figures/fig_rounds.png)
 
 - **Push-Pull** lowers bandwidth blocking by **31–92%** compared with FF over 50–120 Erlang.
-- **Route grouping** cuts the number of sequential shift operations by **2.5–3.3×**.
+- **Route grouping** cuts the number of sequential shift operations by **2.3–2.9×**.
 - **Detection** is accurate: precision **1.00** for reservations, recall **0.86–0.92**.
 - **Reservation alone** changes total blocking by −4% to +3% vs FF+PP — **not statistically significant**.
 - **Hold** lowers blocking of periodic flows by **25–36% at 80–120 Erlang**, but raises blocking of the other traffic (+41% to +85%), so total blocking rises.
@@ -66,7 +66,7 @@ Route grouping: the routes moved by Push-Pull are grouped with a greedy maximal-
 ![BBP on both topologies](figures/j_fig_bbp.png)
 ![Trade-off on both topologies](figures/j_fig_tradeoff.png)
 
-- **Germany50** (SNDlib, 50 nodes, 88 links) confirms every finding: Push-Pull −24% to −89% BBP vs FF, grouping 3.3–3.7× fewer sequential steps, detection precision 1.00 / recall 0.91–0.99.
+- **Germany50** (SNDlib, 50 nodes, 88 links) confirms every finding: Push-Pull −24% to −89% BBP vs FF, grouping 2.8–3.1× fewer sequential steps, detection precision 1.00 / recall 0.91–0.99.
 - **Reservation with lead δ = 1** lowers periodic blocking by 40% on Germany50 and 29–49% on NSFNET (60–120 Erlang) with no significant change in total blocking.
 - **Periodic share φ = 0.1–0.5**: reservation keeps total blocking unchanged at every φ; Hold raises it by 25–48%.
 - The Hold budget does not carry over to Germany50 (no significant protection for β ≤ 0.1).

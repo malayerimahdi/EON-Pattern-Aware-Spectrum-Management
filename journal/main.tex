@@ -9,8 +9,6 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[hidelinks]{hyperref}
-% Draft markers: red text must be checked or filled before submission.
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \journal{Optical Switching and Networking}
 
 \begin{document}
@@ -18,29 +16,30 @@
 
 \title{Does Knowing the Traffic Pattern Help? Periodic-Flow Detection, Spectrum Reservation and Grouped Push-Pull Defragmentation in Elastic Optical Networks}
 
-\author[qom]{Mohammad Mahdi Malayeri}
+\author[qom]{Mohammad Mahdi Malayeri\corref{cor1}}
+\ead{MM.Malayeri@stu.qom.ac.ir}
 \ead{malayerimahdi@gmail.com}
-\author[qom]{Mohsen Nickray\corref{cor1}}
-\ead{\todo{email}}
-\cortext[cor1]{Corresponding author. \todo{Confirm the corresponding author with Dr Nickray.}}
+\author[qom]{Mohsen Nickray}
+\ead{m.nickray@qom.ac.ir}
+\cortext[cor1]{Corresponding author.}
 \affiliation[qom]{organization={Department of Computer Engineering and Information Technology, University of Qom},
             city={Qom},
             country={Iran}}
 
 \begin{abstract}
-Spectrum fragmentation causes requests in elastic optical networks (EONs) to be blocked even when enough total capacity is free. Scheduled services such as IPTV repeat between the same node pairs, and this paper tests whether that regularity can be used to allocate spectrum better. Periodic flows are detected from the request stream with a training-free rule and used in four ways: advance spectrum reservation, a separate spectrum zone, holding spectrum between repeats, and holding with a budget on idle spectrum. All schemes use non-disruptive Push-Pull defragmentation, with shifts grouped into parallel rounds by a greedy maximal-independent-set algorithm. Simulations on NSFNET and Germany50 with paired statistical tests show that defragmentation provides the reliable gains: Push-Pull lowers bandwidth blocking by 24--92\% compared with First-Fit, and route grouping makes it 2.5--3.7 times faster. Periodic flows are detected with a precision of 1.00 and a recall of 0.86--0.99, yet no use of them lowers total blocking. Holding spectrum protects periodic flows by up to 41\% and a separate zone cuts defragmentation shifts by up to 61\%, but both raise the blocking of other traffic. The trade-off can be tuned: reserving spectrum about one tenth of a period ahead lowers the blocking of periodic flows by 29--49\% without a significant change in total blocking, on both topologies and for periodic shares of 10--50\%. Under timing jitter, a detection tolerance of three times the jitter keeps the recall above 0.8. Pattern awareness thus does not create capacity; it decides which traffic receives it.
+Spectrum fragmentation causes requests in elastic optical networks (EONs) to be blocked even when enough total capacity is free. Scheduled services such as IPTV repeat between the same node pairs, and this paper tests whether this regularity improves spectrum allocation. Periodic flows are detected from the request stream with a training-free rule and used in four ways: advance spectrum reservation, a separate spectrum zone, holding spectrum between repeats, and holding with a budget on idle spectrum. All schemes use non-disruptive Push-Pull defragmentation, with shifts on link-disjoint routes run in parallel rounds that keep the shift order. Simulations on NSFNET and Germany50 with paired statistical tests show that defragmentation provides the reliable gains: Push-Pull lowers bandwidth blocking by 24--92\% compared with First-Fit, and route grouping makes it 2.3--3.1 times faster. Periodic flows are detected with a precision of 1.00 and a recall of 0.86--0.99, yet no use of them lowers total blocking. Holding spectrum protects periodic flows by up to 41\% and a separate zone cuts defragmentation shifts by up to 61\%, but both raise the blocking of other traffic. Reserving spectrum less than one tenth of a period ahead lowers the blocking of periodic flows by 29--49\% on NSFNET and 40\% on Germany50 without a significant change in total blocking; for periodic shares of 10--50\% the reduction is 16--48\%. Under timing jitter, a detection tolerance of three times the jitter keeps the recall above 0.8. Pattern awareness thus does not create capacity; it decides which traffic receives it.
 \end{abstract}
 
 \begin{highlights}
 \item Periodic flows are detected from the request stream without training.
-\item Push-Pull cuts blocking 24--92\%; route grouping makes it 2.5--3.7$\times$ faster.
+\item Push-Pull cuts blocking 24--92\%; route grouping makes it 2.3--3.1$\times$ faster.
 \item Knowing traffic patterns redistributes spectrum but does not lower total blocking.
-\item Short-lead reservation protects periodic flows 29--49\% at no total cost.
+\item Short-lead reservation protects periodic flows at no significant total cost.
 \item Results hold on NSFNET and Germany50; simulator and data are open.
 \end{highlights}
 
 \begin{keyword}
-Elastic optical networks \sep Spectrum fragmentation \sep Push-Pull defragmentation \sep Traffic pattern recognition \sep Advance reservation \sep Independent sets
+Elastic optical networks \sep Spectrum fragmentation \sep Push-Pull defragmentation \sep Traffic pattern recognition \sep Advance reservation \sep Parallel defragmentation
 \end{keyword}
 
 \end{frontmatter}
@@ -64,7 +63,7 @@ This paper revisits the question with a controlled experiment. We build an open 
 The main contributions are:
 \begin{itemize}
 \item A periodic-flow detector that runs on the request stream with constant work per request, and four ways to use its output: advance reservation, a separate spectrum zone, holding spectrum between repeats, and holding with a budget on idle spectrum.
-\item A grouped Push-Pull defragmentation in which routes that share no link are shifted in parallel, using a greedy maximal-independent-set partition of the moved routes \cite{shakya2013}.
+\item A grouped Push-Pull defragmentation that shifts lightpaths on link-disjoint routes in parallel while keeping the order of shifts on every link.
 \item An evaluation on two topologies (NSFNET and the 50-node Germany50 network from SNDlib \cite{orlowski2010}), with 10 independent runs per point, 95\% confidence intervals and paired significance tests, which shows clearly what pattern awareness can and cannot achieve.
 \item A sensitivity study of the reservation lead time, the hold budget, the share of periodic traffic and the detection tolerance under timing jitter, which identifies advance reservation with a moderate lead as the most efficient way to protect periodic flows.
 \item An open-source simulator with all experiment scripts and raw results, so that every number in this paper can be reproduced.\footnote{\url{https://github.com/malayerimahdi/EON-Pattern-Aware-Spectrum-Management}}
@@ -79,7 +78,7 @@ The rest of the paper is organized as follows. Section~\ref{sec:related} reviews
 Surveys of RSA and spectrum management in EONs are given in \cite{chatterjee2015,abkenar2017,talebi2014}. Most dynamic RSA schemes compute $k$ shortest paths \cite{yen1971} and choose a spectrum position with First-Fit or a variant of it. Fragmentation-aware RSA chooses positions that limit small gaps, for example by measuring how a candidate allocation changes the fragmentation of the affected links \cite{shen2015}, or by combining such measures with learning in space-division multiplexing EONs \cite{athari2019}. These schemes reduce the rate at which fragmentation builds up, but cannot remove it.
 
 \subsection{Defragmentation}
-Defragmentation re-arranges active lightpaths to consolidate free spectrum \cite{patel2011}. Because re-tuning a lightpath can interrupt its traffic, later work proposed make-before-break and non-disruptive variants \cite{wang2013,zhang2013}. Push-Pull defragmentation shifts a lightpath to adjacent free slots by slowly re-tuning the transmitter and receiver, so that no traffic is lost \cite{cugini2013}. A lightpath cannot jump over another one, which limits how far it can move, but the operation is hitless. Since lightpaths on routes that share no link do not interact, independent sets of routes can be defragmented in parallel \cite{shakya2013}. We use this idea to group the shifts of each Push-Pull pass into parallel rounds.
+Defragmentation re-arranges active lightpaths to consolidate free spectrum \cite{patel2011}. Because re-tuning a lightpath can interrupt its traffic, later work proposed make-before-break and non-disruptive variants \cite{wang2013,zhang2013}. Push-Pull defragmentation shifts a lightpath to adjacent free slots by slowly re-tuning the transmitter and receiver, so that no traffic is lost \cite{cugini2013}. A lightpath cannot jump over another one, which limits how far it can move, but the operation is hitless. Since lightpaths on routes that share no link do not interact, independent sets of routes can be defragmented in parallel \cite{shakya2013}. We use this idea to run the shifts of each Push-Pull pass in parallel rounds, while keeping the order that Push-Pull requires.
 
 \subsection{Learning and traffic awareness}
 Advance reservation, where requests are known before they start, allows better planning of spectrum use \cite{lu2013ar}. Spectrum allocation adapted to estimated traffic fluctuations was studied in \cite{chino2016}. Machine learning has been applied to bandwidth allocation with quality-of-service constraints \cite{panayiotou2019}, to RSA with learned quality-of-transmission estimates \cite{salani2019}, and to routing, modulation and spectrum assignment with deep reinforcement learning \cite{chen2019}. Learning has also been applied to defragmentation itself. Deep reinforcement learning has been used to select which connections to re-allocate and when \cite{etezadi2022,etezadi2023}, a classifier has been used to trigger defragmentation when the predicted blocking exceeds a threshold \cite{davalos2023}, and cognitive control loops have been proposed to detect and repair degraded network states \cite{trindade2021}. Open toolkits such as the Optical RL-Gym have made such studies easier to reproduce \cite{natalino2020}.
@@ -113,7 +112,7 @@ Fig.~\ref{fig:pipeline} shows how the components fit together. Every request upd
 \node[box, right=0.6cm of b] (c) {Periodic-flow\\detection};
 \node[box, below=0.8cm of c] (d) {Reservation / Zone /\\Hold / Hold-$\beta$};
 \node[box, left=0.6cm of d] (e) {First-Fit RSA\\(Last-Fit in zone)};
-\node[box, left=1.3cm of e] (f) {Grouped\\Push-Pull};
+\node[box, left=1.9cm of e] (f) {Grouped\\Push-Pull};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
 \draw[arr] (e)--node[above, font=\footnotesize]{blocked} (f);
 \draw[arr] (f.south) |- ++(0,-0.45) -| node[pos=0.25, below, font=\footnotesize]{retry} (e.south);
@@ -125,7 +124,7 @@ Fig.~\ref{fig:pipeline} shows how the components fit together. Every request upd
 \subsection{Grouped Push-Pull defragmentation}
 When a request is blocked, Push-Pull \cite{cugini2013} visits the active lightpaths in order of their lowest slot and shifts each one to the lowest position it can reach through contiguous free slots on all links of its route. A shift never jumps over another lightpath, so it does not disrupt traffic. After the pass, the blocked request is tried again.
 
-Shifts on routes that share no link can be performed at the same time. We build a conflict graph whose vertices are the routes of the lightpaths moved in the pass, with an edge between two routes that share a link. We then repeatedly remove a maximal independent set from this graph, taking shorter routes first, as in \cite{shakya2013}. Each set is one parallel round. Because a single re-tuning step takes the same time for all lightpaths, the number of rounds, rather than the number of shifts, sets the duration of defragmentation. The order of shifts within a pass is kept, so grouping does not change the final spectrum state; it only changes how long it takes to reach it.
+Shifts on routes that share no link can be performed at the same time, but a lightpath can move down only after the lightpaths below it on a shared link have moved. We therefore group the shifts of a pass into rounds that keep this order: the shifts are taken in pass order, and each one is placed in the first round that comes after all earlier shifts sharing a link with it. The shifts of one round are thus on link-disjoint routes and run in parallel, in line with the use of independent sets of routes in \cite{shakya2013}. The number of rounds equals the length of the longest chain of dependent shifts, so it is the smallest possible for this order. Because a single re-tuning step takes the same time for all lightpaths, the number of rounds, rather than the number of shifts, sets the duration of defragmentation. Grouping does not change the final spectrum state; it only changes how long it takes to reach it.
 
 \subsection{Periodic-flow detection}
 Requests are grouped by their key $(s,d,b)$. For each key we keep the last four arrival times $t_1<t_2<t_3<t_4$. Let $T$ be the mean of the three intervals. The key is marked periodic with period $T$ if
@@ -147,12 +146,12 @@ where $\varepsilon$ is the detection tolerance ($\varepsilon=0.1$ unless stated)
 The thesis \cite{malayeri2022} also proposed to predict the demand of each node pair. To test whether this is possible, time is divided into windows. For each pair, a decision tree (depth 5) predicts from the demands of the previous three windows whether the next window's demand will exceed a threshold, defined as the mean demand per pair and window. The first 70\% of windows are used for training and the rest for testing.
 
 \subsection{Complexity}
-Detection costs $O(1)$ per request. A First-Fit search on a path of $\ell$ links costs $O(\ell S)$. One Push-Pull pass over $n$ active lightpaths costs $O(n\,\ell S)$ in the worst case, and the greedy grouping of $m$ moved routes costs $O(m^2\ell)$, which is small next to the shift operations it schedules. Checking the hold budget costs $O(\ell)$ if a counter of idle slots is kept per link. None of the pattern-based actions changes the order of these costs.
+Detection costs $O(1)$ per request. A First-Fit search on a path of $\ell$ links costs $O(\ell S)$. One Push-Pull pass over $n$ active lightpaths costs $O(n\,\ell S)$ in the worst case, and grouping $m$ moved lightpaths into rounds costs $O(m\ell)$ if the last round used on each link is stored. Checking the hold budget costs $O(\ell)$ if a counter of idle slots is kept per link. None of the pattern-based actions changes the order of these costs.
 
 % ===============================================================
 \section{Simulation Setup}\label{sec:setup}
 % ===============================================================
-We use a Python discrete-event simulator written for this study. It is released with all experiment scripts and raw results. After every run, a consistency check verifies that the spectrum map matches the set of active connections and that no two lightpaths overlap.
+We use a Python discrete-event simulator written for this study. It is released with all experiment scripts and raw results. An AI assistant (Claude, Anthropic) was used to help develop the simulator and the analysis scripts. After every run, a consistency check verifies that the spectrum map matches the set of active connections and that no two lightpaths overlap.
 
 \paragraph{Topologies} The main topology is the 14-node, 21-link NSFNET used in \cite{malayeri2022}, with link lengths of 300--2800\,km. To test whether the findings generalize, we repeat the main experiments on Germany50 from SNDlib \cite{orlowski2010}, a 50-node, 88-link national network. Its link lengths (26--252\,km) are computed as great-circle distances between the node coordinates. Since we use a single modulation format, lengths affect only the choice of the $k$ shortest paths. Germany50 has many more node pairs and longer paths in hops, so the same blocking range is reached at a similar offered load as on NSFNET.
 
@@ -204,7 +203,7 @@ Fig.~\ref{fig:bbp} shows BBP versus offered load on both topologies. On NSFNET, 
 \label{fig:bbp}
 \end{figure}
 
-Fig.~\ref{fig:rounds} shows the cost of this gain. The number of shifts per run grows from about 2{,}500 to 78{,}000 between 50 and 120 Erlang on NSFNET, and from 5{,}400 to 79{,}000 between 70 and 150 Erlang on Germany50. Grouping the shifts into rounds of routes that share no link reduces the number of sequential steps by a factor of 2.5--3.3 on NSFNET and 3.3--3.7 on Germany50. The factor is larger on Germany50 because its many links give more routes that do not overlap, and it grows with load because each Push-Pull pass moves more lightpaths. Defragmentation therefore finishes three to four times faster at the same final spectrum state.
+Fig.~\ref{fig:rounds} shows the cost of this gain. The number of shifts per run grows from about 2{,}500 to 78{,}000 between 50 and 120 Erlang on NSFNET, and from 5{,}400 to 79{,}000 between 70 and 150 Erlang on Germany50. Grouping the shifts into rounds of routes that share no link reduces the number of sequential steps by a factor of 2.3--2.9 on NSFNET and 2.8--3.1 on Germany50. The factor is larger on Germany50 because its many links give more routes that do not overlap, and it grows with load because each Push-Pull pass moves more lightpaths. Defragmentation therefore finishes two to three times faster at the same final spectrum state.
 
 \begin{figure}[t]
 \centering
@@ -287,11 +286,11 @@ OPNET trace of \cite{malayeri2022} & 0.54 & 0.97 & 0.69 \\
 % ===============================================================
 The results answer the three questions of the introduction.
 
-\paragraph{Where the gains come from} The large and reliable reductions in blocking come from defragmentation itself (24--92\% lower BBP than First-Fit), and running it in parallel rounds makes it three to four times faster. Pattern knowledge adds nothing to total blocking: under the same offered load, every use of it that we tested either leaves BBP unchanged or raises it.
+\paragraph{Where the gains come from} The large and reliable reductions in blocking come from defragmentation itself (24--92\% lower BBP than First-Fit), and running it in parallel rounds makes it two to three times faster. Pattern knowledge adds nothing to total blocking: under the same offered load, every use of it that we tested either leaves BBP unchanged or raises it.
 
 \paragraph{Detection} Periodic flows can be detected from the request stream with simple rules, no training and constant work per request, with a precision close to 1. The detector is sensitive to timing jitter, but a tolerance of about three standard deviations of the jitter restores a recall above 0.8.
 
-\paragraph{How to use the patterns} Knowing which requests will come lets the network decide \emph{who} receives the spectrum. This is useful for service differentiation, for example to protect scheduled video services during busy hours. The price of this protection is the time the spectrum is kept idle. Hold keeps it idle for the whole gap between repeats and is therefore expensive. Reservation keeps it idle only for the lead time and, with a lead of about one tenth of the period, lowers the blocking of periodic flows by 29--49\% on NSFNET and 40\% on Germany50 without a significant change in total blocking. Zone is not a protection mechanism at all; it is a way to halve defragmentation work at the cost of blocking, which may be acceptable when re-tuning is slow or risky.
+\paragraph{How to use the patterns} Knowing which requests will come lets the network decide \emph{who} receives the spectrum. This is useful for service differentiation, for example to protect scheduled video services during busy hours. The price of this protection is the time the spectrum is kept idle. Hold keeps it idle for the whole gap between repeats and is therefore expensive. Reservation keeps it idle only for the lead time and, with a lead of less than one tenth of the period, lowers the blocking of periodic flows by 29--49\% on NSFNET and 40\% on Germany50 without a significant change in total blocking. Zone is not a protection mechanism at all; it is a way to halve defragmentation work at the cost of blocking, which may be acceptable when re-tuning is slow or risky.
 
 \paragraph{Practical use} The schemes need no change to the data plane. Detection and reservation run in the controller, for example in a software-defined network controller that already sees every request. The reservation lead and the detection tolerance are the two parameters to set; the first fixes the trade-off between periodic and random traffic, and the second should follow the measured jitter of the scheduled services.
 
@@ -300,10 +299,10 @@ The results answer the three questions of the introduction.
 % ===============================================================
 \section{Conclusion}\label{sec:conclusion}
 % ===============================================================
-We studied whether recognizing recurring traffic patterns reduces the blocking caused by spectrum fragmentation in elastic optical networks. On NSFNET and Germany50, grouped Push-Pull defragmentation lowered blocking by 24--92\% compared with First-Fit and ran three to four times faster thanks to independent-set route grouping. Periodic flows were detected with a precision of 1.00 and a recall of 0.86--0.99, but no use of them lowered total blocking. Holding spectrum protected periodic flows by up to 41\% and a separate zone cut defragmentation shifts by up to 61\%, each at a clear cost to other traffic. Reserving spectrum about one tenth of a period ahead gave 29--49\% protection without a significant change in total blocking, on both topologies and for periodic shares from 10\% to 50\%, and a detection tolerance of three times the timing jitter kept the recall above 0.8. Pattern awareness therefore does not create capacity; it decides which traffic receives it, and advance reservation with a short lead is the cheapest way to do so. Future work includes distance-adaptive modulation, measured traffic, priority classes for scheduled services, and learning when pattern-based actions pay off.
+We studied whether recognizing recurring traffic patterns reduces the blocking caused by spectrum fragmentation in elastic optical networks. On NSFNET and Germany50, grouped Push-Pull defragmentation lowered blocking by 24--92\% compared with First-Fit and ran two to three times faster when link-disjoint shifts were run in parallel. Periodic flows were detected with a precision of 1.00 and a recall of 0.86--0.99, but no use of them lowered total blocking. Holding spectrum protected periodic flows by up to 41\% and a separate zone cut defragmentation shifts by up to 61\%, each at a clear cost to other traffic. Reserving spectrum less than one tenth of a period ahead lowered the blocking of periodic flows by 29--49\% on NSFNET and 40\% on Germany50, and by 16--48\% for periodic shares from 10\% to 50\%, without a significant change in total blocking, and a detection tolerance of three times the timing jitter kept the recall above 0.8. Pattern awareness therefore does not create capacity; it decides which traffic receives it, and advance reservation with a short lead is the cheapest way to do so. Future work includes distance-adaptive modulation, measured traffic, priority classes for scheduled services, and learning when pattern-based actions pay off.
 
 \section*{CRediT authorship contribution statement}
-\textbf{Mohammad Mahdi Malayeri:} Conceptualization, Methodology, Software, Investigation, Formal analysis, Visualization, Writing -- original draft. \textbf{Mohsen Nickray:} Conceptualization, Supervision, Writing -- review \& editing. \todo{Confirm roles with Dr Nickray.}
+\textbf{Mohammad Mahdi Malayeri:} Conceptualization, Methodology, Software, Investigation, Formal analysis, Visualization, Writing -- original draft. \textbf{Mohsen Nickray:} Conceptualization, Supervision, Writing -- review \& editing.
 
 \section*{Declaration of competing interest}
 The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
@@ -311,9 +310,8 @@ The authors declare that they have no known competing financial interests or per
 \section*{Data availability}
 The simulator, all experiment scripts and the raw results are openly available at \url{https://github.com/malayerimahdi/EON-Pattern-Aware-Spectrum-Management}.
 
-\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
-\todo{Elsevier requires a statement if AI tools were used to prepare the manuscript, code or figures. Complete this according to the journal's policy, e.g.: ``During the preparation of this work the authors used Claude (Anthropic) to help write simulation code and edit the text. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the publication.''}
-
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+This article builds on the M.Sc. thesis of the first author at the University of Qom \cite{malayeri2022}. During the preparation of this work, the authors used Claude (Anthropic) to help refine the research concepts and the experimental design, to assist in developing the simulation and analysis code, and to edit the manuscript for language and clarity. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 
 \bibliographystyle{elsarticle-num}
 \begin{thebibliography}{99}

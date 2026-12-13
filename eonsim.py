@@ -253,21 +253,17 @@ class EONSim:
         return moved
 
     def _group_rounds(self, moved):
-        """Greedy maximal-independent-set grouping of moved routes: routes sharing no link
-        are shifted in parallel. Returns the number of sequential rounds needed."""
-        remaining = list(moved)
-        rounds = 0
-        while remaining:
-            rounds += 1
-            used, rest = set(), []
-            for cid in sorted(remaining, key=lambda c: len(self.conns[c]["links"]) if c in self.conns else 0):
-                ls = set(self.conns[cid]["links"]) if cid in self.conns else set()
-                if ls & used:
-                    rest.append(cid)
-                else:
-                    used |= ls
-            remaining = rest
-        return rounds
+        """Order-preserving parallel rounds: a shift runs after every earlier shift of the pass that
+        shares a link with it; shifts in the same round are link-disjoint. `moved` is in pass order.
+        Returns the number of sequential rounds needed."""
+        last, depth = {}, 0
+        for cid in moved:
+            links = self.conns[cid]["links"]
+            r = 1 + max((last.get(l, 0) for l in links), default=0)
+            for l in links:
+                last[l] = r
+            depth = max(depth, r)
+        return depth
 
     def _try_with_defrag(self, s, d, b, last=False):
         r = self._alloc(s, d, b, last)
